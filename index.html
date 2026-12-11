@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ilon o'yini</title>
+<meta name="claude:search" content="Klassik ilon o'yini: ilonni boshqarib, olmalarni yeysiz va uzunlashasiz, devorga yoki o'zingizga urilmaslik kerak. Yashil o'tloq maydon, qizil olmalar, hisob va eng yaxshi natija. Snake game in Uzbek with keyboard, swipe and on-screen buttons.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4e7c5,#1d1a12);--ink:light-dark(#2b2414,#f3e8cc);--panel:light-dark(#fff8e4,#2a2619);--acc:#e2402f;--g1:#7cbf4a;--g2:#6eb240;--frame:light-dark(#5b3d1f,#3a2a16)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Fredoka,system-ui,sans-serif;overflow-x:clip;min-height:100vh;display:flex;flex-direction:column;align-items:center}
+main{width:100%;max-width:640px;padding:16px;display:flex;flex-direction:column;gap:12px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font-size:clamp(32px,7vw,48px);line-height:1.05;margin:0;font-weight:700}
+.stats{display:flex;gap:10px}
+.stat{background:var(--panel);border-radius:14px;padding:6px 14px;text-align:center}
+.stat b{display:block;font-size:26px;line-height:1.1}
+.stat span{font-size:13px;opacity:.75}
+.board{position:relative;border:10px solid var(--frame);border-radius:22px;background:var(--frame);box-shadow:0 10px 0 rgba(0,0,0,.18)}
+canvas{display:block;width:100%;aspect-ratio:1;border-radius:12px;touch-action:none}
+.over{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(30,40,15,.62);color:#fff;border-radius:12px;text-align:center;padding:20px}
+.over[hidden]{display:none}
+.over h2{margin:0;font-size:clamp(28px,6vw,42px);line-height:1.05}
+.over p{margin:0;max-width:34ch}
+button,select{font:inherit;font-size:16px;min-height:44px;border-radius:12px;border:0;cursor:pointer}
+button:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.big{background:var(--acc);color:#fff;padding:10px 28px;font-weight:700;font-size:20px;box-shadow:0 4px 0 #9e2418}
+.big:active{transform:translateY(2px);box-shadow:0 2px 0 #9e2418}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.bar label{display:flex;gap:8px;align-items:center}
+select,.ghost{background:var(--panel);color:var(--ink);padding:0 14px}
+.pad{display:grid;grid-template-columns:repeat(3,64px);grid-template-rows:repeat(2,56px);gap:8px;justify-content:center}
+.pad button{background:var(--panel);color:var(--ink);font-size:24px}
+.pad .u{grid-column:2}.pad .l{grid-column:1;grid-row:2}.pad .d{grid-column:2;grid-row:2}.pad .r{grid-column:3;grid-row:2}
+.hint{font-size:14px;opacity:.75;text-align:center;margin:0}
+@media(hover:hover) and (pointer:fine){.pad{display:none}}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Ilon o'yini</h1>
+    <div class="stats">
+      <div class="stat"><b id="score">0</b><span>Hisob</span></div>
+      <div class="stat"><b id="best">0</b><span>Rekord</span></div>
+    </div>
+  </header>
+  <div class="board">
+    <canvas id="c" width="600" height="600" aria-label="O'yin maydoni"></canvas>
+    <div class="over" id="over">
+      <h2 id="ot">Ilon och qoldi!</h2>
+      <p id="om">Olmalarni yeb, ilonni o'stiring. Devorga va o'z dumingizga urilmang.</p>
+      <button class="big" id="start">Boshlash</button>
+    </div>
+  </div>
+  <div class="bar">
+    <label>Tezlik
+      <select id="speed">
+        <option value="160">Sekin</option>
+        <option value="115" selected>O'rtacha</option>
+        <option value="80">Tez</option>
+      </select>
+    </label>
+    <label>Devorlar
+      <select id="walls">
+        <option value="1" selected>Bor</option>
+        <option value="0">Yo'q (o'tib ketadi)</option>
+      </select>
+    </label>
+    <button class="ghost" id="pause">Pauza</button>
+  </div>
+  <div class="pad">
+    <button class="u" data-d="0,-1" aria-label="Yuqoriga">▲</button>
+    <button class="l" data-d="-1,0" aria-label="Chapga">◀</button>
+    <button class="d" data-d="0,1" aria-label="Pastga">▼</button>
+    <button class="r" data-d="1,0" aria-label="O'ngga">▶</button>
+  </div>
+  <p class="hint">Boshqaruv: strelkalar yoki W A S D, telefonda — barmoq bilan suring. Probel — pauza.</p>
+</main>
+<script>
+{
+const N=20,cv=document.getElementById('c'),x=cv.getContext('2d'),S=cv.width/N;
+const $=id=>document.getElementById(id);
+let snake,dir,queue,food,score,best=0,timer=null,running=false,paused=false,golden=null,ticks=0;
+try{best=+localStorage.getItem('ilon-best')||0}catch(e){}
+$('best').textContent=best;
+
+function reset(){
+  snake=[{x:8,y:10},{x:7,y:10},{x:6,y:10}];
+  dir={x:1,y:0};queue=[];score=0;ticks=0;golden=null;
+  $('score').textContent=0;
+  food=spot();
+}
+function spot(){
+  let p;
+  do p={x:Math.floor(Math.random()*N),y:Math.floor(Math.random()*N)};
+  while(snake.some(s=>s.x==p.x&&s.y==p.y)||(food&&food.x==p.x&&food.y==p.y)||(golden&&golden.x==p.x&&golden.y==p.y));
+  return p;
+}
+function interval(){return Math.max(45,+$('speed').value-Math.floor(score/5)*4)}
+function loop(){clearTimeout(timer);timer=setTimeout(()=>{step();if(running)loop()},interval())}
+
+function step(){
+  if(paused)return;
+  if(queue.length)dir=queue.shift();
+  const h={x:snake[0].x+dir.x,y:snake[0].y+dir.y};
+  if($('walls').value=='0'){h.x=(h.x+N)%N;h.y=(h.y+N)%N}
+  else if(h.x<0||h.y<0||h.x>=N||h.y>=N)return over();
+  const tail=snake[snake.length-1];
+  const willEat=h.x==food.x&&h.y==food.y;
+  const body=willEat?snake:snake.slice(0,-1);
+  if(body.some(s=>s.x==h.x&&s.y==h.y))return over();
+  snake.unshift(h);
+  if(willEat){score++;food=spot();if(!golden&&Math.random()<.15)golden={...spot(),t:40}}
+  else if(golden&&h.x==golden.x&&h.y==golden.y){score+=5;golden=null;snake.push({...tail},{...tail})}
+  else snake.pop();
+  if(golden&&--golden.t<=0)golden=null;
+  $('score').textContent=score;
+  ticks++;draw();
+}
+function over(){
+  running=false;clearTimeout(timer);
+  if(score>best){best=score;try{localStorage.setItem('ilon-best',best)}catch(e){}$('best').textContent=best}
+  $('ot').textContent="O'yin tugadi";
+  $('om').textContent=`Hisobingiz: ${score}. Rekord: ${best}.`;
+  $('start').textContent='Qayta boshlash';
+  $('over').hidden=false;draw(true);
+}
+function start(){reset();running=true;paused=false;$('pause').textContent='Pauza';$('over').hidden=true;draw();loop();cv.focus()}
+function turn(dx,dy){
+  if(!running)return;
+  const last=queue.length?queue[queue.length-1]:dir;
+  if(last.x==-dx&&last.y==-dy||last.x==dx&&last.y==dy)return;
+  if(queue.length<3)queue.push({x:dx,y:dy});
+}
+function togglePause(){
+  if(!running)return;
+  paused=!paused;$('pause').textContent=paused?'Davom etish':'Pauza';
+  draw();
+}
+
+function rr(px,py,w,h,r){x.beginPath();x.roundRect(px,py,w,h,r);x.fill()}
+function draw(dead){
+  for(let i=0;i<N;i++)for(let j=0;j<N;j++){x.fillStyle=(i+j)%2?'#7cbf4a':'#86c954';x.fillRect(i*S,j*S,S,S)}
+  // olma
+  apple(food.x,food.y,'#e2402f');
+  if(golden)apple(golden.x,golden.y,'#f5b722',golden.t<12&&golden.t%2);
+  // ilon
+  for(let i=snake.length-1;i>=0;i--){
+    const s=snake[i],k=i/snake.length;
+    x.fillStyle=dead?'#7a6a55':`hsl(${205-k*20} 70% ${38+k*14}%)`;
+    const p=i==0?1:3;
+    rr(s.x*S+p,s.y*S+p,S-p*2,S-p*2,S*.38);
+    if(i>0){const n=snake[i-1];if(Math.abs(n.x-s.x)+Math.abs(n.y-s.y)==1)x.fillRect(Math.min(s.x,n.x)*S+S/2-(S/2-p)*(n.y!=s.y),Math.min(s.y,n.y)*S+S/2-(S/2-p)*(n.x!=s.x),n.x!=s.x?S:S-p*2,n.y!=s.y?S:S-p*2)}
+  }
+  // ko'zlar
+  const h=snake[0],cx=h.x*S+S/2,cy=h.y*S+S/2,ox=dir.y*S*.2,oy=dir.x*S*.2,fx=dir.x*S*.12,fy=dir.y*S*.12;
+  for(const sg of[1,-1]){
+    x.fillStyle='#fff';x.beginPath();x.arc(cx+ox*sg+fx,cy-oy*sg+fy,S*.16,0,7);x.fill();
+    x.fillStyle='#111';x.beginPath();x.arc(cx+ox*sg+fx*1.6,cy-oy*sg+fy*1.6,S*.08,0,7);x.fill();
+  }
+  if(!dead&&ticks%8<3){x.strokeStyle='#d8263b';x.lineWidth=2;x.beginPath();x.moveTo(cx+dir.x*S*.45,cy+dir.y*S*.45);x.lineTo(cx+dir.x*S*.75,cy+dir.y*S*.75);x.stroke()}
+  if(paused){x.fillStyle='rgba(0,0,0,.4)';x.fillRect(0,0,cv.width,cv.height);x.fillStyle='#fff';x.font='700 48px Fredoka,sans-serif';x.textAlign='center';x.fillText('Pauza',cv.width/2,cv.height/2+16)}
+}
+function apple(ax,ay,col,hide){
+  if(hide)return;
+  const cx=ax*S+S/2,cy=ay*S+S/2+1;
+  x.fillStyle=col;x.beginPath();x.arc(cx-S*.13,cy,S*.3,0,7);x.arc(cx+S*.13,cy,S*.3,0,7);x.fill();
+  x.fillStyle='rgba(255,255,255,.45)';x.beginPath();x.arc(cx-S*.18,cy-S*.1,S*.08,0,7);x.fill();
+  x.strokeStyle='#5b3d1f';x.lineWidth=2.5;x.beginPath();x.moveTo(cx,cy-S*.22);x.lineTo(cx+S*.05,cy-S*.42);x.stroke();
+  x.fillStyle='#3f8f2a';x.beginPath();x.ellipse(cx+S*.16,cy-S*.36,S*.12,S*.06,-.5,0,7);x.fill();
+}
+
+const keys={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0],w:[0,-1],s:[0,1],a:[-1,0],d:[1,0],W:[0,-1],S:[0,1],A:[-1,0],D:[1,0],'ц':[0,-1],'ы':[0,1],'ф':[-1,0],'в':[1,0]};
+document.addEventListener('keydown',e=>{
+  if(e.target.tagName=='SELECT')return;
+  if(keys[e.key]){e.preventDefault();turn(...keys[e.key])}
+  else if(e.key==' '){e.preventDefault();running?togglePause():start()}
+  else if(e.key=='Enter'&&!running){e.preventDefault();start()}
+});
+let t0=null;
+cv.addEventListener('touchstart',e=>{t0=e.touches[0]},{passive:true});
+cv.addEventListener('touchend',e=>{
+  if(!t0)return;const t=e.changedTouches[0],dx=t.clientX-t0.clientX,dy=t.clientY-t0.clientY;t0=null;
+  if(Math.max(Math.abs(dx),Math.abs(dy))<20)return;
+  Math.abs(dx)>Math.abs(dy)?turn(Math.sign(dx),0):turn(0,Math.sign(dy));
+});
+document.querySelectorAll('.pad button').forEach(b=>b.addEventListener('click',()=>turn(...b.dataset.d.split(',').map(Number))));
+$('start').addEventListener('click',start);
+$('pause').addEventListener('click',togglePause);
+$('speed').addEventListener('change',()=>{$('speed').blur()});
+$('walls').addEventListener('change',()=>{$('walls').blur()});
+cv.tabIndex=0;
+reset();draw();
+}
+</script>
+</body>
+</html>
