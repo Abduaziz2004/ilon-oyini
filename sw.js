@@ -1,6 +1,6 @@
 // Internetsiz ishlash. Avval tarmoq, keyin xotira: internet bor paytda doim yangi versiya ochiladi.
 const CACHE = 'ilon';
-const FILES = ['./', 'style.css', 'icon.svg', 'manifest.webmanifest', ...['app', 'game', 'levels', 'store', 'draw'].map((f) => `js/${f}.js`)];
+const FILES = ['./', 'style.css', 'icon.svg', 'manifest.webmanifest', ...['app', 'game', 'levels', 'store', 'draw', 'share'].map((f) => `js/${f}.js`)];
 
 self.addEventListener('install', (e) => e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
