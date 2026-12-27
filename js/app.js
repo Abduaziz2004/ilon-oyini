@@ -3,6 +3,7 @@ import { Game } from './game.js';
 import { LEVELS, SPEEDS, freeSpeed } from './levels.js';
 import { load, save, mode, record } from './store.js';
 import { prepare, draw, SIZE } from './draw.js';
+import { share, shareText } from './share.js';
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('board');
@@ -123,9 +124,20 @@ function finish(won) {
     const n = level;
     actions.push(['Qayta urinish', () => start(n)]);
   }
+  if (won || game.score > 0) {
+    const result = shareText({ score: game.score, level: level === null ? null : LEVELS[level].name, won });
+    actions.push(['Ulashish', (e) => sendResult(e.currentTarget, result)]);
+  }
   save(data);
   if (!won) navigator.vibrate?.(120);
   overlay(title, text, actions);
+}
+
+async function sendResult(button, text) {
+  const label = { copied: 'Nusxalandi ✓', failed: 'Bo\'lmadi' }[await share(text)];
+  if (!label) return;
+  button.textContent = label;
+  setTimeout(() => { button.textContent = 'Ulashish'; }, 2000);
 }
 
 function overlay(title, text, actions) {

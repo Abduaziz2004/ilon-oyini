@@ -14,6 +14,7 @@ Klassik ilon o'yini, brauzerda ishlaydi. Sof JavaScript va Canvas, kutubxonalars
 - **Erkin o'yin:** tezlik va chetdagi devorni tanlang. Har sozlamaning alohida rekordi bor
 - **Oltin olma:** 5 ball beradi, lekin tez yo'qoladi
 - **Telefon uchun qulay:** barmoq bilan surish, ekran tugmalari, yotqizilgan holat
+- **Natijani ulashish:** telefonda to'g'ridan-to'g'ri Telegram'ga, kompyuterda nusxalab
 - Silliq harakat, ovoz, tungi rejim, oynadan chiqilganda avtomatik pauza
 - Internetsiz ishlaydi, telefonga ilova sifatida qo'shish mumkin
 
@@ -38,5 +39,6 @@ npm test         # testlar
 | `js/draw.js` | Canvas'da chizish |
 | `js/app.js` | Ekranlar, boshqaruv, ovoz |
 | `js/store.js` | Rekordlarni saqlash |
+| `js/share.js` | Natijani ulashish |
 
 Testlar har darajani o'zi tekshiradi: hamma katakka yetib borish mumkinmi va ilon chiqib ketolmaydigan boshi berk joy yo'qmi.
